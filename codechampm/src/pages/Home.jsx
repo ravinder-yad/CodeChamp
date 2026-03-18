@@ -65,11 +65,11 @@ const Home = () => {
           </p>
           
           <div className="flex flex-col sm:flex-row gap-6 justify-center pt-8">
-            <Link to="/problems" className="bg-primary hover:bg-blue-600 text-white font-black py-5 px-12 rounded-3xl transition-all hover:scale-105 active:scale-95 shadow-2xl shadow-blue-500/20 text-lg flex items-center justify-center gap-2 group">
-              START CODING <ChevronRight className="group-hover:translate-x-1 transition-transform" />
+            <Link to="/problems?search=Longest Palindrome" className="bg-primary hover:bg-blue-600 text-white font-black py-5 px-12 rounded-3xl transition-all hover:scale-105 active:scale-95 shadow-2xl shadow-blue-500/20 text-lg flex items-center justify-center gap-2 group">
+              START NOW <ChevronRight className="group-hover:translate-x-1 transition-transform" />
             </Link>
-            <Link to="/leaderboard" className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-black py-5 px-12 rounded-3xl transition-all text-lg flex items-center justify-center gap-2 shadow-sm">
-              VIEW RANKS <Trophy size={20} className="text-secondary" />
+            <Link to="/problems" className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-black py-5 px-12 rounded-3xl transition-all text-lg flex items-center justify-center gap-2 shadow-sm">
+              EXPLORE ALL <Trophy size={20} className="text-secondary" />
             </Link>
           </div>
         </div>

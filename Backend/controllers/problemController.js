@@ -174,3 +174,24 @@ exports.getProblemsByDifficulty = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+// ⏭️ GET NEXT PROBLEM ID
+exports.getNextProblemId = async (req, res) => {
+  try {
+    const currentProblem = await Problem.findById(req.params.id);
+    if (!currentProblem) {
+      return res.status(404).json({ message: "Problem not found" });
+    }
+
+    const nextProblem = await Problem.findOne({
+      createdAt: { $gt: currentProblem.createdAt }
+    })
+    .sort({ createdAt: 1 })
+    .select("_id");
+
+    res.json({ nextId: nextProblem ? nextProblem._id : null });
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};

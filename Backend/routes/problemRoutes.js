@@ -8,7 +8,8 @@ const {
   updateProblem,
   deleteProblem,
   getProblemsByTag,
-  getProblemsByDifficulty
+  getProblemsByDifficulty,
+  getNextProblemId
 } = require("../controllers/problemController");
 
 const { protect, isAdmin } = require("../middleware/authMiddleware");
@@ -16,6 +17,7 @@ const { protect, isAdmin } = require("../middleware/authMiddleware");
 // routes
 router.post("/", protect, createProblem);
 router.get("/", getAllProblems);
+router.get("/:id/next", getNextProblemId);
 router.get("/:id", getProblemById);
 router.put("/:id", protect, updateProblem);
 router.delete("/:id", protect, deleteProblem);

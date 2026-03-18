@@ -3,32 +3,54 @@ const Problem = require("../models/Problem");
 const User = require("../models/User");
 
 
-// 🔥 SIMPLE CODE JUDGE FUNCTION (basic simulation)
+const runCode = require("../utils/codeRunner");
+
+// 🔥 REAL CODE JUDGE FUNCTION
 const judgeCode = async (code, language, testCases) => {
-  // NOTE: ye basic mock judge hai (real me Docker use karna)
-  
   let passed = 0;
+  let maxRuntime = 0;
+  let maxMemory = 0;
 
   for (let test of testCases) {
-    // yahan real execution nahi ho raha (simulation)
-    if (code.includes(test.output)) {
+    // Parse input (could be a string or JSON)
+    let inputVal;
+    try {
+      inputVal = JSON.parse(test.input);
+    } catch (e) {
+      inputVal = test.input;
+    }
+
+    const result = await runCode(code, language, inputVal);
+
+    if (result.status !== "Success") {
+      return result; // Return TLE or Runtime Error immediately
+    }
+
+    // Compare output
+    // Normalize outputs for comparison (remove quotes, trim)
+    const normalizedActual = result.output.replace(/^"|"$/g, '').trim();
+    const normalizedExpected = test.output.replace(/^"|"$/g, '').trim();
+
+    if (normalizedActual === normalizedExpected) {
       passed++;
+      maxRuntime = Math.max(maxRuntime, result.runtime);
+      maxMemory = Math.max(maxMemory, parseFloat(result.memory));
+    } else {
+      return {
+        status: "Wrong Answer",
+        runtime: result.runtime,
+        memory: result.memory,
+        actual: normalizedActual,
+        expected: normalizedExpected
+      };
     }
   }
 
-  if (passed === testCases.length) {
-    return {
-      status: "Accepted",
-      runtime: Math.floor(Math.random() * 100),
-      memory: Math.floor(Math.random() * 50)
-    };
-  } else {
-    return {
-      status: "Wrong Answer",
-      runtime: Math.floor(Math.random() * 100),
-      memory: Math.floor(Math.random() * 50)
-    };
-  }
+  return {
+    status: "Accepted",
+    runtime: maxRuntime,
+    memory: maxMemory.toFixed(1)
+  };
 };
 
 

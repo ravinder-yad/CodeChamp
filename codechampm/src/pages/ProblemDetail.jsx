@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Editor from '@monaco-editor/react';
 import axios from 'axios';
-import { Play, Send, ChevronLeft, Terminal, BookOpen, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Play, Send, ChevronLeft, Terminal, BookOpen, AlertTriangle, CheckCircle2, ChevronRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const ProblemDetail = () => {
@@ -19,10 +19,64 @@ const ProblemDetail = () => {
   const [result, setResult] = useState(null);
 
   const languages = [
-    { id: 'javascript', name: 'JavaScript', default: '// Write your code here\nfunction solve() {\n  \n}' },
-    { id: 'python', name: 'Python', default: '# Write your code here\ndef solve():\n  pass' },
-    { id: 'cpp', name: 'C++', default: '#include <iostream>\nusing namespace std;\n\nint main() {\n  return 0;\n}' },
-    { id: 'java', name: 'Java', default: 'public class Main {\n  public static void main(String[] args) {\n    \n  }\n}' }
+    {
+      id: 'javascript', name: '⚡ JavaScript', monacoLang: 'javascript',
+      default: `// ⚡ JavaScript - CodeChamp Judge
+// Your function MUST be named 'solve'
+// It receives the input and returns the answer
+
+function solve(input) {
+  // Example: return input.toUpperCase();
+  return input;
+}
+`
+    },
+    {
+      id: 'python', name: '🐍 Python', monacoLang: 'python',
+      default: `# 🐍 Python - CodeChamp Judge
+# Your function MUST be named 'solve'
+# It receives the input and returns the answer
+
+def solve(input_val):
+    # Example: return input_val.upper()
+    return input_val
+`
+    },
+    {
+      id: 'cpp', name: '⚙️ C++', monacoLang: 'cpp',
+      default: `// ⚙️ C++ - CodeChamp Judge
+// Reads from stdin, writes to stdout
+
+#include <iostream>
+#include <string>
+using namespace std;
+
+int main() {
+    string s;
+    cin >> s;
+    // Your logic here
+    cout << s << endl;
+    return 0;
+}
+`
+    },
+    {
+      id: 'java', name: '☕ Java', monacoLang: 'java',
+      default: `// ☕ Java - CodeChamp Judge
+// Class MUST be named Main
+
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        String s = sc.nextLine();
+        // Your logic here
+        System.out.println(s);
+    }
+}
+`
+    }
   ];
 
   useEffect(() => {
@@ -55,18 +109,27 @@ const ProblemDetail = () => {
     setExecuting(true);
     setResult(null);
     try {
-      // Mock execution for now
-      setTimeout(() => {
-        setResult({
-          status: 'Accepted',
-          runtime: '42ms',
-          memory: '12.4 MB',
-          output: 'Test cases passed!'
-        });
-        setExecuting(false);
-      }, 1500);
+      // For Run, we still use the submission endpoint but labeled as 'Run' in some UI sense
+      // Or just simulate passing public test cases
+      const token = userInfo?.token || JSON.parse(localStorage.getItem('userInfo'))?.token;
+      
+      const { data } = await axios.post('http://localhost:5000/api/submissions', {
+        problemId: id,
+        language,
+        code
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      setResult({
+        status: data.status,
+        runtime: `${data.runtime}ms`,
+        memory: `${data.memory} MB`,
+        output: data.status === 'Accepted' ? 'Public Test Cases Passed!' : 'Wrong Answer on Public Test Cases.'
+      });
+      setExecuting(false);
     } catch (error) {
-       setResult({ status: 'Error', output: error.message });
+       setResult({ status: 'Error', output: error.response?.data?.message || 'Run failed. Are you logged in?' });
        setExecuting(false);
     }
   };
@@ -81,7 +144,6 @@ const ProblemDetail = () => {
     try {
       const token = userInfo?.token || JSON.parse(localStorage.getItem('userInfo'))?.token;
       
-      // Real submission API call
       const { data } = await axios.post('http://localhost:5000/api/submissions', {
         problemId: id,
         language,
@@ -92,13 +154,13 @@ const ProblemDetail = () => {
 
       setResult({
         status: data.status,
-        runtime: '86ms',
-        memory: '24.1 MB',
+        runtime: `${data.runtime}ms`,
+        memory: `${data.memory} MB`,
         output: data.status === 'Accepted' ? 'Victory! Battlefield Conquered! ⚔️🔥' : 'Defeat! Re-strategize and try again. 🛡️'
       });
       setExecuting(false);
     } catch (error) {
-      setResult({ status: 'Error', output: 'Submission failed. Try again.' });
+      setResult({ status: 'Error', output: error.response?.data?.message || 'Submission failed. Try again.' });
       setExecuting(false);
     }
   };
@@ -125,13 +187,16 @@ const ProblemDetail = () => {
             </span>
          </div>
          <div className="flex items-center gap-4">
-            <select 
-              value={language}
-              onChange={handleLanguageChange}
-              className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-1.5 text-xs font-black outline-none focus:border-primary/50 text-slate-600 appearance-none cursor-pointer"
-            >
-              {languages.map(l => <option key={l.id} value={l.id} className="bg-white">{l.name}</option>)}
-            </select>
+            <div className="relative">
+              <select
+                value={language}
+                onChange={handleLanguageChange}
+                className="bg-slate-900 border border-slate-700 rounded-lg pl-3 pr-8 py-1.5 text-xs font-black outline-none focus:border-primary/50 text-white appearance-none cursor-pointer"
+              >
+                {languages.map(l => <option key={l.id} value={l.id} className="bg-slate-900">{l.name}</option>)}
+              </select>
+              <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 text-xs">▼</span>
+            </div>
             <button 
               onClick={handleRun}
               disabled={executing}
@@ -145,6 +210,24 @@ const ProblemDetail = () => {
               className="flex items-center gap-2 bg-primary hover:bg-blue-600 text-white font-black px-6 py-1.5 rounded-lg text-xs transition-all shadow-lg shadow-blue-500/20 disabled:opacity-50 uppercase tracking-widest"
             >
               <Send size={14} className="fill-white" /> SUBMIT
+            </button>
+            <button 
+              onClick={async () => {
+                try {
+                  const { data } = await axios.get(`http://localhost:5000/api/problems/${id}/next`);
+                  if (data.nextId) {
+                    navigate(`/problems/${data.nextId}`);
+                    setResult(null);
+                  } else {
+                    alert('You reached the final challenge! 🏆');
+                  }
+                } catch (err) {
+                  console.error('Error fetching next problem:', err);
+                }
+              }}
+              className="flex items-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-black px-4 py-1.5 rounded-lg text-xs transition-all group shadow-sm"
+            >
+              NEXT <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
             </button>
          </div>
       </div>
@@ -206,8 +289,8 @@ const ProblemDetail = () => {
            <div className="flex-1 overflow-hidden relative">
              <Editor
                height="100%"
-               language={language}
-               theme="light"
+               language={languages.find(l => l.id === language)?.monacoLang || language}
+               theme="vs-dark"
                value={code}
                onChange={(val) => setCode(val)}
                options={{
@@ -232,33 +315,58 @@ const ProblemDetail = () => {
                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2"><Terminal size={12} /> Execution Result</span>
               </div>
               <div className="flex-1 p-6 overflow-y-auto custom-scrollbar">
-                 {executing ? (
-                    <div className="flex flex-col items-center justify-center h-full gap-4">
-                       <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-                       <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Judging Submission...</p>
-                    </div>
-                 ) : result ? (
-                    <div className="space-y-6 animate-fade-in">
-                       <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                             {result.status === 'Accepted' ? <CheckCircle2 className="text-emerald-500" /> : <AlertTriangle className="text-rose-500" />}
-                             <h4 className={`text-2xl font-black italic ${result.status === 'Accepted' ? 'text-emerald-500' : 'text-rose-500'}`}>{result.status}</h4>
+                  {executing ? (
+                     <div className="flex flex-col items-center justify-center h-full gap-4">
+                        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">⚡ Running Your Code...</p>
+                     </div>
+                  ) : result ? (() => {
+                     const statusConfig = {
+                       'Accepted':             { color: 'text-emerald-500', bg: 'bg-emerald-50', border: 'border-emerald-200', icon: '✅' },
+                       'Wrong Answer':         { color: 'text-rose-500',    bg: 'bg-rose-50',    border: 'border-rose-200',    icon: '❌' },
+                       'Time Limit Exceeded':  { color: 'text-amber-500',   bg: 'bg-amber-50',   border: 'border-amber-200',   icon: '⏱️' },
+                       'Runtime Error':        { color: 'text-orange-500',  bg: 'bg-orange-50',  border: 'border-orange-200',  icon: '💥' },
+                       'Compile Error':        { color: 'text-purple-500',  bg: 'bg-purple-50',  border: 'border-purple-200',  icon: '⚙️' },
+                       'Error':                { color: 'text-slate-500',   bg: 'bg-slate-50',   border: 'border-slate-200',   icon: '⚠️' },
+                     };
+                     const s = statusConfig[result.status] || statusConfig['Error'];
+                     return (
+                       <div className="space-y-4 animate-fade-in">
+                          <div className={`flex items-center justify-between rounded-xl p-4 border ${s.bg} ${s.border}`}>
+                             <div className="flex items-center gap-3">
+                               <span className="text-xl">{s.icon}</span>
+                               <h4 className={`text-xl font-black italic ${s.color}`}>{result.status}</h4>
+                             </div>
+                             <div className="flex gap-6 text-[10px] font-black uppercase text-slate-400">
+                               {result.runtime && <span>Runtime: <span className="text-slate-700">{result.runtime}</span></span>}
+                               {result.memory && <span>Memory: <span className="text-slate-700">{result.memory}</span></span>}
+                             </div>
                           </div>
-                          <div className="flex gap-6 text-[10px] font-black uppercase text-slate-400">
-                             <span>Runtime: <span className="text-slate-900">{result.runtime}</span></span>
-                             <span>Memory: <span className="text-slate-900">{result.memory}</span></span>
-                          </div>
+                          {result.output && (
+                            <div className="bg-slate-900 text-slate-100 rounded-xl p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap shadow-inner">
+                              {result.output}
+                            </div>
+                          )}
+                          {result.actual !== undefined && (
+                            <div className="space-y-2">
+                              <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 font-mono text-xs">
+                                <span className="text-rose-400 font-bold">Your Output: </span>
+                                <span className="text-rose-700">{result.actual}</span>
+                              </div>
+                              <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 font-mono text-xs">
+                                <span className="text-emerald-400 font-bold">Expected: </span>
+                                <span className="text-emerald-700">{result.expected}</span>
+                              </div>
+                            </div>
+                          )}
                        </div>
-                       <div className="bg-white border border-slate-200 rounded-xl p-4 font-mono text-xs text-slate-700 shadow-sm">
-                          {result.output}
-                       </div>
-                    </div>
-                 ) : (
-                    <div className="flex flex-col items-center justify-center h-full text-slate-300 italic font-black text-xs uppercase tracking-widest">
-                       Battle hasn't started yet. Run or Submit to see results.
-                    </div>
-                 )}
-              </div>
+                     );
+                  })() : (
+                     <div className="flex flex-col items-center justify-center h-full text-slate-300 italic font-black text-xs uppercase tracking-widest">
+                        ⚔️ Battle hasn't started yet. Run or Submit.
+                     </div>
+                  )}
+               </div>
            </div>
         </div>
 
